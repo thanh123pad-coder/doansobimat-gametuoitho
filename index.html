@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+</head>
+<body>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini Game Đoán Số Bí Mật</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-image: url('https://24hstore.vn/upload_images/images/hinh-nen-trai-tim/hinh-nen-trai-tim-cute.jpg');
+      background-size: cover;
+      text-align: center;
+      color: #000;
+      position: relative;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .overlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 80%;
+      max-width: 400px;
+      background-color: rgba(255,255,255,0.9);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      border: 3px solid #000;
+      border-radius: 20px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+      padding: 20px;
+    }
+    .overlay button {
+      padding: 10px 20px;
+      font-size: 20px;
+      margin-top: 20px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+    }
+    .corner {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 18px;
+      background-color: rgba(0,0,0,0.5);
+      padding: 10px 15px;
+      border-radius: 10px;
+      color: #fff;
+      z-index: 105;
+      text-align: left;
+    }
+.character {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start; /* đặt nội dung sát bên trái */
+  margin-bottom: 10px;
+}
+
+.character img {
+  width: 150px;
+  margin-right: 10px; /* khoảng cách giữa ảnh và bóng chat */
+}
+
+.speech {
+  background-color: #fff;
+  color: #000;
+  padding: 10px 15px;
+  border-radius: 15px;
+  border: 2px solid #000;
+  max-width: 200px; /* tăng chút để chứa chữ dài */
+  text-align: center;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+    input[type=number] {
+      padding: 10px;
+      width: 60%;
+      font-size: 16px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      margin-top: 20px;
+    }
+    button.guessBtn {
+      padding: 10px 20px;
+      font-size: 16px;
+      margin-left: 10px;
+      border-radius: 5px;
+      border: none;
+      cursor: pointer;
+    }
+    #resultModal {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background-color: #fff;
+      border: 3px solid #000;
+      border-radius: 20px;
+      box-shadow: 0 0 30px rgba(0,0,0,0.7);
+      padding: 30px;
+      z-index: 200;
+      max-width: 350px;
+      text-align: center;
+    }
+    #resultModal button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 16px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- Bảng khởi đầu -->
+  <div class="overlay" id="startOverlay">
+    <h1>Chào mừng đến với trò chơi đoán số bí mật!</h1>
+    <p>Số bí mật từ 1 đến 100. Bạn chỉ có 1 lần chơi!</p>
+    <p>Giới hạn 10 lượt đoán và 100 giây để đoán.</p>
+    <button onclick="startGame()">Start</button>
+  </div>
+
+  <!-- Góc phải màn hình -->
+  <div class="corner" id="cornerInfo">
+    Lượt đoán: 0/10<br>Lần chơi: 1/1<br>Thời gian: 100 giây
+  </div>
+
+  <!-- Container chính -->
+  <div id="gameContainer">
+    <div class="character">
+      <img src="phien.png" id="characterImg" alt="Nhân vật A">
+      <div class="speech" id="speechBubble">...</div>
+    </div>
+    <div>
+      <input type="number" id="guessInput" placeholder="Nhập số từ 1 đến 100">
+      <button class="guessBtn" onclick="checkGuess()">Đoán</button>
+    </div>
+  </div>
+
+  <!-- Modal thông báo kết quả -->
+  <div id="resultModal">
+    <h2 id="resultText"></h2>
+    <button onclick="closeModal()">OK</button>
+  </div>
+
+  <script>
+    let maxAttempts = 10;
+    let maxTime = 100;
+    let secretNumber;
+    let attempts = 0;
+    let timeLeft = maxTime;
+    let timer;
+    // Chỉ chơi 1 lần if(localStorage.getItem('played') === 'true') {
+     alert('Bạn chỉ được chơi 1 lần!'); 
+      document.body.innerHTML = '<h1>Bạn đã chơi rồi!</h1>';
+
+    function startGame() {
+      secretNumber = Math.floor(Math.random() * 100) + 1;
+      attempts = 0;
+      timeLeft = maxTime;
+      updateCorner();
+
+      let countdown = 3;
+      document.getElementById('startOverlay').innerHTML = `<h1>Trò chơi bắt đầu sau ${countdown} giây...</h1>`;
+      let countdownInterval = setInterval(() => {
+        countdown--;
+        if (countdown > 0) {
+          document.getElementById('startOverlay').innerHTML = `<h1>Trò chơi bắt đầu sau ${countdown} giây...</h1>`;
+        } else {
+          clearInterval(countdownInterval);
+          document.getElementById('startOverlay').style.display = 'none';
+          document.getElementById('gameContainer').style.display = 'block';
+          document.getElementById('speechBubble').textContent = "Cưng hãy đoán số bí mật đi! 🎁";
+          timer = setInterval(() => {
+            timeLeft--;
+            updateCorner();
+            if (timeLeft <= 0) {
+              clearInterval(timer);
+              endGame(false);
+            }
+          }, 1000);
+        }
+      }, 1000);
+    }
+
+    function updateCorner() {
+      document.getElementById('cornerInfo').innerHTML =
+        `Lượt đoán: ${attempts}/${maxAttempts}<br>Lần chơi: 1/1<br>Thời gian: ${timeLeft} giây`;
+    }
+
+    function checkGuess() {
+      let guess = parseInt(document.getElementById('guessInput').value);
+      if (isNaN(guess) || guess < 1 || guess > 100) {
+        alert('Vui lòng nhập số từ 1 đến 100!');
+        return;
+      }
+      attempts++;
+      updateCorner();
+      document.getElementById('guessInput').value = ""; // reset input sau mỗi lần đoán
+
+      if (guess > secretNumber) {
+        document.getElementById('speechBubble').textContent =
+          'Cưng đoán số lớn quá, lớn hơn số bí mật rồi, đoán nhỏ lại!';
+      } else if (guess < secretNumber) {
+        document.getElementById('speechBubble').textContent =
+          'Cưng đoán số quá thấp, thấp hơn số bí mật rồi, đoán lớn hơn lại!';
+      } else {
+        endGame(true);
+        return;
+      }
+      if (attempts >= maxAttempts) {
+        endGame(false);
+      }
+    }
+
+    function endGame(win) {
+      clearInterval(timer);
+      document.getElementById('guessInput').disabled = true;
+      document.querySelector('.guessBtn').disabled = true;
+      let resultText = win
+        ? `Bạn đoán đúng! Số bí mật là ${secretNumber} 🎉`
+        : `Bạn đã thua! Số bí mật là ${secretNumber}`;
+      document.getElementById('resultText').textContent = resultText;
+      document.getElementById('resultModal').style.display = 'block';
+
+      // 👉 Nếu thắng thì mở tab mới
+      if (win) {
+        setTimeout(() => {
+          window.open("https://beacons.ai/hackgamevip", "_blank");
+        }, 1500);
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('resultModal').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
+
+  
+</body>
+</html>
